@@ -723,6 +723,15 @@ pub fn enlace_permitido(url: &str) -> bool {
 
 pub fn run() {
     tauri::Builder::default()
+        // Instancia única: debe registrarse el primero. Si se abre una segunda,
+        // se cierra y la ya abierta se muestra y recibe el foco.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(ventana) = app.get_webview_window("main") {
+                let _ = ventana.unminimize();
+                let _ = ventana.show();
+                let _ = ventana.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
