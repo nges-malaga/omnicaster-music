@@ -223,7 +223,9 @@ input[type='range'].vol { max-width: 110px; flex: none; width: 110px; }
 .menu-item.peligro:hover { color: #fff; }
 .menu-sep { height: 1px; background: var(--linea); margin: 5px 8px; }
 .submenu { display: none; position: absolute; left: 100%; top: -6px; }
-.con-sub:hover > .submenu { display: block; }
+.con-sub:hover > .submenu, .con-sub:focus-within > .submenu { display: block; }
+.menu:focus, .menu-item:focus { outline: 0; }
+.menu-item:focus-visible, .menu-item:focus { background: var(--acento); color: #fff; }
 .submenu .menu-item { color: var(--texto); }
 .submenu .menu-item:hover { color: #fff; }
 .avisos { position: fixed; right: 18px; bottom: calc(var(--alto-barra) + 14px); z-index: 120; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; max-width: 420px; }
@@ -261,6 +263,9 @@ input[type='range'].vol { max-width: 110px; flex: none; width: 110px; }
 .tarjeta-principal .caratula { transition: transform 0.18s ease, box-shadow 0.18s ease; margin-bottom: 4px; }
 .tarjeta:hover .tarjeta-principal .caratula { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25); }
 .lista-canciones { outline: 0; }
+.lista-canciones:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+.modal, .modal-fondo, .menu { overscroll-behavior: contain; }
+.modal:focus, .menu-sep:focus { outline: 0; }
 .cuerpo .fila[aria-selected='true'] { background: var(--seleccion); }
 
 /* ---- barra de título propia (ventana sin decoraciones del sistema) */

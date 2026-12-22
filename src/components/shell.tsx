@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { backend } from '../backend'
 import { ICONO_APARTADO, nombreApartado, puede } from '../oc'
-import { Caratula, ContextMenu, EnlaceAlbum, EnlaceArtista, Icono } from './common'
+import { Caratula, ContextMenu, EnlaceAlbum, EnlaceArtista, Icono, useTrampaFoco } from './common'
 import {
   alternarAleatorio, alternarFavorito, alternarPanelCola, alternarPausa, anterior, atras, aviso, buscar, buscarActualizaciones, cerrarSesion, ciclarRepetir, crearLista, crearListaServidor, formatoTiempo,
   irA, irACola, navegar, poner, ponerTema, ponerVolumen, quitarDeCola, reordenarCola, siguiente, sincronizar, subirCanciones, useApp, VERSION_APP, type Ruta, type Tema,
@@ -322,6 +322,14 @@ export function NuevaLista() {
   const [nombre, setNombre] = useState('')
   const [compartida, setCompartida] = useState(true)
   useEffect(() => { if (ids) { setNombre(''); setCompartida(true) } }, [ids])
+  const caja = useRef<HTMLFormElement>(null)
+  useTrampaFoco(caja, !!ids)
+  useEffect(() => {
+    if (!ids) return
+    const t = (e: KeyboardEvent) => e.key === 'Escape' && poner({ nuevaLista: null })
+    window.addEventListener('keydown', t)
+    return () => window.removeEventListener('keydown', t)
+  }, [ids])
   if (!ids) return null
   const crear = async (ev: React.FormEvent) => {
     ev.preventDefault()
@@ -334,7 +342,7 @@ export function NuevaLista() {
   }
   return (
     <div className="modal-fondo" onClick={() => poner({ nuevaLista: null })}>
-      <form className="modal" role="dialog" aria-label="Lista nueva" onClick={(e) => e.stopPropagation()} onSubmit={crear}>
+      <form ref={caja} className="modal" role="dialog" aria-modal="true" aria-label="Lista nueva" onClick={(e) => e.stopPropagation()} onSubmit={crear}>
         <h2>Lista nueva</h2>
         <input autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre de la lista" aria-label="Nombre de la lista" />
         {puede(rol, 'operator') && <label className="check"><input type="checkbox" checked={compartida} onChange={(e) => setCompartida(e.target.checked)} /> Lista de OmniCaster (la ven todos)</label>}

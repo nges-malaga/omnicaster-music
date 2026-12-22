@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as TeclaReact, type ReactNode, type RefObject } from 'react'
 import { backend } from '../backend'
 import {
   alternarFavorito, anadirACola, anadirALista, formatoTiempo, guardarSinConexion, liberarEspacio, mostrarMenu, navegar,
@@ -187,10 +187,65 @@ export function EnlaceAlbum({ c, clase = '' }: { c: Cancion; clase?: string }) {
   return <button className={`enlace-texto ${clase}`} onClick={(e) => { e.stopPropagation(); navegar({ t: 'album', id: c.albumId! }) }} title={`Ir al álbum ${c.album}`}>{c.album}</button>
 }
 
+// ---------------------------------------------------------------- foco en diálogos y menús
+
+const ENFOCABLES = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
+
+/** Mantiene el foco del teclado dentro de un diálogo modal y lo devuelve a su origen al cerrarse. */
+export function useTrampaFoco(ref: RefObject<HTMLElement | null>, activo = true) {
+  useEffect(() => {
+    const el = ref.current
+    if (!activo || !el) return
+    const previo = document.activeElement as HTMLElement | null
+    if (!el.contains(document.activeElement)) (el.querySelector<HTMLElement>(ENFOCABLES) ?? el).focus()
+    const alTabular = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return
+      const f = Array.from(el.querySelectorAll<HTMLElement>(ENFOCABLES)).filter((x) => !x.hasAttribute('disabled') && x.offsetParent !== null)
+      if (!f.length) { e.preventDefault(); return }
+      const a = document.activeElement
+      if (e.shiftKey && (a === f[0] || !el.contains(a))) { e.preventDefault(); f[f.length - 1].focus() }
+      else if (!e.shiftKey && (a === f[f.length - 1] || !el.contains(a))) { e.preventDefault(); f[0].focus() }
+    }
+    document.addEventListener('keydown', alTabular)
+    return () => { document.removeEventListener('keydown', alTabular); previo?.focus?.() }
+  }, [ref, activo])
+}
+
 export function ContextMenu() {
   const m = useApp((s) => s.menu)
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ x: 0, y: 0 })
+  // El menú toma el foco al abrirse y lo devuelve al cerrarse, para poder manejarlo con el teclado.
+  useEffect(() => {
+    if (!m) return
+    const previo = document.activeElement as HTMLElement | null
+    ref.current?.focus({ preventScroll: true })
+    return () => { previo?.focus?.({ preventScroll: true }) }
+  }, [m])
+  const alTeclado = (e: TeclaReact<HTMLDivElement>) => {
+    const raiz = ref.current
+    if (!raiz) return
+    const actual = (e.target as HTMLElement).closest<HTMLElement>('.menu-item')
+    const menu = actual?.parentElement ?? (e.target === raiz ? raiz : null)
+    const items = menu ? Array.from(menu.children).filter((x): x is HTMLElement => x.classList.contains('menu-item')) : []
+    const i = actual ? items.indexOf(actual) : -1
+    const ir = (n: number) => { e.preventDefault(); items[(n + items.length) % items.length]?.focus() }
+    if (e.key === 'ArrowDown') ir(i + 1)
+    else if (e.key === 'ArrowUp') ir(i < 0 ? -1 : i - 1)
+    else if (e.key === 'Home') ir(0)
+    else if (e.key === 'End') ir(-1)
+    else if (e.key === 'ArrowRight' && actual?.classList.contains('con-sub')) {
+      e.preventDefault()
+      actual.querySelector<HTMLElement>(':scope > .submenu > .menu-item')?.focus()
+    } else if (e.key === 'ArrowLeft' && menu?.classList.contains('submenu')) {
+      e.preventDefault()
+      menu.parentElement?.focus()
+    } else if ((e.key === 'Enter' || e.key === ' ') && actual) {
+      e.preventDefault()
+      if (actual.classList.contains('con-sub')) actual.querySelector<HTMLElement>(':scope > .submenu > .menu-item')?.focus()
+      else actual.click()
+    } else if (e.key === 'Tab') poner({ menu: null })
+  }
   useLayoutEffect(() => {
     if (!m || !ref.current) return
     const r = ref.current.getBoundingClientRect()
@@ -220,7 +275,7 @@ export function ContextMenu() {
       it.separador ? (
         <div key={i} className="menu-sep" />
       ) : (
-        <div key={i} className={`menu-item${it.peligro ? ' peligro' : ''}${it.sub ? ' con-sub' : ''}`} role="menuitem" onClick={(e) => { if (it.sub) { e.stopPropagation(); return } it.accion?.(); poner({ menu: null }) }}>
+        <div key={i} className={`menu-item${it.peligro ? ' peligro' : ''}${it.sub ? ' con-sub' : ''}`} role="menuitem" tabIndex={-1} aria-haspopup={it.sub ? 'menu' : undefined} onClick={(e) => { if (it.sub) { e.stopPropagation(); return } it.accion?.(); poner({ menu: null }) }}>
           {it.texto}
           {it.sub && (
             <>
@@ -232,7 +287,7 @@ export function ContextMenu() {
       ),
     )
   return (
-    <div ref={ref} className="menu" role="menu" style={{ left: pos.x || m.x, top: pos.y || m.y }} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={ref} className="menu" role="menu" tabIndex={-1} onKeyDown={alTeclado} style={{ left: pos.x || m.x, top: pos.y || m.y }} onContextMenu={(e) => e.preventDefault()}>
       {pintar(m.items)}
     </div>
   )

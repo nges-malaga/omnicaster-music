@@ -1,15 +1,18 @@
 // Diálogos de gestión de la biblioteca: ficha, edición de datos, confirmación de cambios masivos y subida.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ETIQUETA_ROL, cargarFicha, energiaPuntos, nombreTipoMedio, oc, puede, type Ficha } from '../oc'
 import { nombreIdioma, opcionesIdioma } from '../idiomas'
 import { backend } from '../backend'
 import { EJEMPLO_PLATAFORMA, NOMBRE_PLATAFORMA, PLATAFORMAS, SIGLA_PLATAFORMA, buscarEnlaces, guardarEnlaces, normalizarEnlace, soporteEditarEnlaces, type Enlaces, type Plataforma } from '../enlaces'
 import type { Rol } from '../types'
+import { useTrampaFoco } from './common'
 import { aviso, deshacerCambio, editarCanciones, obtener, poner, useApp } from '../store'
 
 const FICHA_VACIA: Ficha | null = null
 
 function Modal({ titulo, children, onCerrar, ancho }: { titulo: string; children: React.ReactNode; onCerrar: () => void; ancho?: number }) {
+  const caja = useRef<HTMLDivElement>(null)
+  useTrampaFoco(caja)
   useEffect(() => {
     const f = (e: KeyboardEvent) => e.key === 'Escape' && onCerrar()
     window.addEventListener('keydown', f)
@@ -17,7 +20,7 @@ function Modal({ titulo, children, onCerrar, ancho }: { titulo: string; children
   }, [onCerrar])
   return (
     <div className="modal-fondo" onClick={onCerrar}>
-      <div className="modal modal-ancho" style={ancho ? { width: ancho } : undefined} role="dialog" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
+      <div ref={caja} tabIndex={-1} className="modal modal-ancho" style={ancho ? { width: ancho } : undefined} role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
         <h2>{titulo}</h2>
         {children}
       </div>

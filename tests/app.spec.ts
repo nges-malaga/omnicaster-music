@@ -424,3 +424,28 @@ test('enlaces: si la nube no tiene las operaciones, solo se ven', async ({ page 
   await expect(d.getByRole('button', { name: 'Editar enlaces' })).toHaveCount(0)
   await expect(d.getByRole('button', { name: 'Buscar enlaces' })).toHaveCount(0)
 })
+
+test('accesibilidad: menú contextual con teclado y foco atrapado en los diálogos', async ({ page }) => {
+  await conectar(page)
+  await page.getByRole('button', { name: 'Canciones' }).first().click()
+  await page.getByRole('row').nth(1).click({ button: 'right' })
+  await expect(page.getByRole('menu').first()).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem').first()).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem').nth(1)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  // Diálogo de lista nueva: el foco no se escapa con Tab y Escape lo cierra.
+  await page.getByRole('row').nth(1).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Añadir a una lista' }).hover()
+  await page.getByRole('menuitem', { name: 'Lista nueva…' }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Lista nueva' })
+  await expect(dialogo).toBeVisible()
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab')
+    expect(await dialogo.evaluate((d) => d.contains(document.activeElement))).toBe(true)
+  }
+  await page.keyboard.press('Escape')
+  await expect(dialogo).toHaveCount(0)
+})
